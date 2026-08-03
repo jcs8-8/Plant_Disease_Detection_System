@@ -7,29 +7,45 @@ and performs a comprehensive check for TensorFlow installation, GPU acceleration
 """
 
 import sys
+import os
 import subprocess
 import argparse
 from pathlib import Path
 
-# ANSI Color codes for formatting terminal output
-GREEN = "\033[92m"
-RED = "\033[91m"
-YELLOW = "\033[93m"
-CYAN = "\033[96m"
-RESET = "\033[0m"
-BOLD = "\033[1m"
+# Force UTF-8 stdout/stderr on Windows to handle unicode status symbols cleanly
+if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
+
+if sys.stderr.encoding and sys.stderr.encoding.lower() not in ("utf-8", "utf8"):
+    try:
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
+
+# Check if colors are supported
+COLOR_SUPPORT = os.name != "nt" or "ANSICON" in os.environ or "WT_SESSION" in os.environ
+
+GREEN = "\033[92m" if COLOR_SUPPORT else ""
+RED = "\033[91m" if COLOR_SUPPORT else ""
+YELLOW = "\033[93m" if COLOR_SUPPORT else ""
+CYAN = "\033[96m" if COLOR_SUPPORT else ""
+RESET = "\033[0m" if COLOR_SUPPORT else ""
+BOLD = "\033[1m" if COLOR_SUPPORT else ""
 
 
 def print_status(message: str, status: str = "INFO"):
     """Print formatted message with colored status tags."""
     if status == "SUCCESS":
-        tag = f"[{GREEN}{BOLD}✓ SUCCESS{RESET}]"
+        tag = f"[{GREEN}{BOLD}SUCCESS{RESET}]"
     elif status == "FAIL":
-        tag = f"[{RED}{BOLD}✗ FAILURE{RESET}]"
+        tag = f"[{RED}{BOLD}FAILURE{RESET}]"
     elif status == "WARNING":
-        tag = f"[{YELLOW}{BOLD}! WARNING{RESET}]"
+        tag = f"[{YELLOW}{BOLD}WARNING{RESET}]"
     else:
-        tag = f"[{CYAN}{BOLD}i INFO{RESET}]"
+        tag = f"[{CYAN}{BOLD}INFO{RESET}]"
     print(f"{tag} {message}")
 
 
@@ -105,13 +121,13 @@ def verify_environment() -> bool:
 
         gpus = tf.config.list_physical_devices('GPU')
         if gpus:
-            print_status(f"GPU Support Detected! Found {len(gpus)} GPU(s):", "SUCCESS")
+            print_status(f"GPU Acceleration Available! Found {len(gpus)} GPU(s):", "SUCCESS")
             for gpu in gpus:
                 print(f"    - {gpu.name}")
         else:
             print_status(
                 "No GPU detected by TensorFlow. Running on CPU mode. "
-                "(Training will work, but GPU recommendation is suggested for larger models).",
+                "(Training will function normally, GPU recommended for large batch jobs).",
                 "WARNING"
             )
     except ImportError as e:
@@ -140,9 +156,9 @@ def verify_environment() -> bool:
 
     print("=" * 60)
     if all_passed:
-        print(f"{GREEN}{BOLD}🎉 ALL ENVIRONMENT CHECKS PASSED! Ready for plant disease model training.{RESET}")
+        print(f"{GREEN}{BOLD}[SUCCESS] ALL ENVIRONMENT CHECKS PASSED! Ready for plant disease model training.{RESET}")
     else:
-        print(f"{RED}{BOLD}❌ SOME ENVIRONMENT CHECKS FAILED. Please review the errors above.{RESET}")
+        print(f"{RED}{BOLD}[FAILURE] SOME ENVIRONMENT CHECKS FAILED. Please review the errors above.{RESET}")
     print("=" * 60 + "\n")
 
     return all_passed
@@ -154,7 +170,7 @@ def main():
     parser.add_argument("--create-venv", action="store_true", help="Create virtual environment if not present")
     args = parser.parse_args()
 
-    print(f"\n{BOLD}{CYAN}🌿 Plant Disease Detection System Setup Tool{RESET}\n")
+    print(f"\n{BOLD}{CYAN}Plant Disease Detection System Setup Tool{RESET}\n")
 
     if not check_python_version():
         sys.exit(1)
